@@ -72,6 +72,20 @@ Slash commands (Claude Code) and the equivalent CLI steps:
 
 ---
 
+## Branching & version control
+
+**While the project is early and greenfield, commit and push directly to `main`.** No feature
+branches, no pull requests are required — the priority is momentum, and there are no external
+contributors or released consumers to protect yet. CI still runs on every push to `main`
+(tests + coverage gate + locked-deps check), so the gates are enforced regardless.
+
+Each OpenSpec change should still be its own coherent commit (or small set of commits) with a
+descriptive message, so history stays readable. Revisit this policy — moving to
+branch-per-change + PR review — once the project stabilizes, ships a release, or takes on
+outside contributors.
+
+---
+
 ## Testing & coverage
 
 Tests are a first-class, enforced part of the flow — not an afterthought.
