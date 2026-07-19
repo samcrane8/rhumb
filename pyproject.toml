@@ -1,0 +1,25 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rhumb"
+version = "0.0.1"
+description = "Open-core flight-routing and operational flight-planning engine"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Rhumb contributors" }]
+keywords = ["aviation", "flight-planning", "routing", "geodesy", "great-circle", "rhumb-line"]
+
+# geo-primitives has no runtime dependencies beyond the standard library.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["rhumb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
