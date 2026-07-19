@@ -48,7 +48,7 @@ Slash commands (Claude Code) and the equivalent CLI steps:
 | **Explore** | `/opsx:explore` | Collaborative discovery before committing to a plan. Optional but recommended for fuzzy work. |
 | **Propose** | `/opsx:propose "<idea>"` | Scaffolds a change under `openspec/changes/<name>/` and generates its artifacts: `proposal.md`, `design.md`, `tasks.md`, and spec deltas. |
 | **Review** | — | A human reviews the proposal + spec deltas. **Do not implement until the plan is agreed.** |
-| **Apply** | `/opsx:apply` | Work through `tasks.md`, writing the actual code. Check off tasks as you go. |
+| **Apply** | `/opsx:apply` | Work through `tasks.md`, writing the actual code **and its tests**. Check off tasks as you go. |
 | **Archive** | `/opsx:archive` | Fold the accepted spec deltas into `openspec/specs/` and move the change to `openspec/changes/archive/`. Run after the change is merged/complete. |
 
 ### Expectations for the agent
@@ -61,10 +61,41 @@ Slash commands (Claude Code) and the equivalent CLI steps:
    update the change's spec delta — don't silently diverge from it.
 4. **Follow the generated artifacts.** Read `design.md` and work through `tasks.md` in
    order during `/opsx:apply`; check tasks off as completed.
-5. **Validate before hand-off.** Run `openspec validate <change>` (or `--all`) and fix any
-   errors before asking for review or merging.
-6. **Archive when done.** After a change ships, run `/opsx:archive` so `openspec/specs/`
+5. **Write tests as part of the work — not after.** Every capability's `tasks.md` MUST
+   include a tests task group, and each spec scenario SHALL have at least one corresponding
+   test. A change is not "applied" until its tests are written and passing. See **Testing &
+   coverage** below.
+6. **Validate before hand-off.** Run `openspec validate <change>` (or `--all`) *and* the test
+   suite (`pytest`), and fix any errors before asking for review or merging.
+7. **Archive when done.** After a change ships, run `/opsx:archive` so `openspec/specs/`
    reflects reality and the `changes/` dir stays clean.
+
+---
+
+## Testing & coverage
+
+Tests are a first-class, enforced part of the flow — not an afterthought.
+
+- **Specs drive tests.** Each `#### Scenario` in a capability's spec is a test case. When you
+  apply a change, write a test for every scenario, plus edge cases and (where relevant)
+  reference-value checks.
+- **Framework:** `pytest`, with tests under `tests/` mirroring the package layout.
+- **Coverage gate (enforced):** coverage runs automatically on every `pytest` invocation and
+  **fails the run below 90%** (`--cov-fail-under=90` in `pyproject.toml`). This is a hard
+  floor, not a target — keep new code at or near 100%; the floor exists so regressions can't
+  slip in. Do not lower the threshold to make a change pass; add the missing tests instead.
+- **CI enforces it too.** `.github/workflows/ci.yml` runs `pytest` (and therefore the
+  coverage gate) on every push and pull request across supported Python versions. A change
+  that drops coverage below the floor fails CI and must not be merged.
+- **Before hand-off**, run the suite locally:
+
+  ```bash
+  pytest                     # runs tests + coverage gate (fails < 90%)
+  pytest --cov-report=html   # writes htmlcov/ to inspect what's uncovered
+  ```
+
+- If coverage genuinely cannot cover a line (e.g. a defensive branch), exclude it explicitly
+  with a `# pragma: no cover` comment and a one-line justification — never by lowering the gate.
 
 ---
 
