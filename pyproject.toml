@@ -7,7 +7,9 @@ name = "rhumb"
 version = "0.0.1"
 description = "Open-core flight-routing and operational flight-planning engine"
 readme = "README.md"
-requires-python = ">=3.11"
+# Supported Python range. Bounded (not an open-ended floor) so the tested
+# versions are explicit; the CI matrix below covers every version in this range.
+requires-python = ">=3.11,<3.15"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Rhumb contributors" }]
 keywords = ["aviation", "flight-planning", "routing", "geodesy", "great-circle", "rhumb-line"]
@@ -15,11 +17,24 @@ keywords = ["aviation", "flight-planning", "routing", "geodesy", "great-circle",
 # geo-primitives has no runtime dependencies beyond the standard library.
 dependencies = []
 
-[project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-cov>=5.0"]
+# Runtime extras (installed on demand by consumers), e.g. `pip install rhumb[performance]`.
+# The `performance` extra (OpenAP) is added when the performance-model capability lands.
+
+# Development tooling (PEP 735 dependency group). Not shipped to consumers; installed
+# by `uv sync`. Upper bounds keep the resolve reproducible alongside the pinned lock.
+[dependency-groups]
+dev = [
+    "pytest>=8.0,<9",
+    "pytest-cov>=5.0,<8",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["rhumb"]
+
+[tool.uv]
+# Pin a floor on the uv version that may operate on this project, so contributors
+# and CI resolve the lock with compatible tooling.
+required-version = ">=0.5"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

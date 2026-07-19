@@ -99,6 +99,36 @@ Tests are a first-class, enforced part of the flow — not an afterthought.
 
 ---
 
+## Dependencies & Python version (locked)
+
+Dependencies and the interpreter are pinned for reproducibility — this is enforced, not
+advisory.
+
+- **Tooling:** [uv](https://docs.astral.sh/uv/). Use `uv sync` / `uv run`, not ad-hoc
+  `pip install` into a hand-made venv.
+- **Python range:** declared in `pyproject.toml` via `requires-python` (currently
+  `>=3.11,<3.15`). The CI matrix tests **every** version in that range, so the declared range
+  is always a tested range. Widening the range means adding the version to CI in the same change.
+- **Dev interpreter:** pinned in `.python-version` (currently `3.13`) so every contributor and
+  CI resolve against the same base. It must be a version inside `requires-python`.
+- **Exact versions:** pinned in `uv.lock` (committed). This is the source of truth for what
+  actually gets installed; CI runs `uv sync --locked` and fails if the lock is stale.
+- **Adding/changing a dependency:** `uv add <pkg>` (runtime) or `uv add --group dev <pkg>`
+  (tooling). Commit `pyproject.toml` **and** `uv.lock` together in the same change. Never edit
+  `uv.lock` by hand, and never bypass it with a loose `pip install`.
+- **Runtime extras:** optional, heavy, or licensed dependencies (e.g. OpenAP for
+  `performance-model`) go under `[project.optional-dependencies]` as named extras
+  (`rhumb[performance]`), kept out of the core install. The core stays dependency-free.
+- **Version bounds:** give dependencies a lower **and** upper bound (e.g. `pytest>=8,<9`) so a
+  future major release can't silently break a resolve; the lock pins the exact version within
+  those bounds.
+
+CI (`.github/workflows/ci.yml`) enforces all of the above: a `lock` job runs `uv lock --check`
+(fails on a stale lock), and the `test` job runs `uv sync --locked` + `pytest` across the full
+Python matrix.
+
+---
+
 ## Repository layout
 
 ```

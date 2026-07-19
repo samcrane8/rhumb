@@ -16,15 +16,22 @@ Feature development is **spec-driven** via [OpenSpec](https://openspec.dev). See
 [`CLAUDE.md`](CLAUDE.md) for the workflow. Nothing non-trivial gets built without a reviewed
 change proposal and spec first.
 
+Dependencies and the Python version are **locked** with [uv](https://docs.astral.sh/uv/): the
+supported range is declared in `pyproject.toml` (`requires-python`), the dev interpreter is
+pinned in `.python-version`, and exact package versions are pinned in `uv.lock`.
+
+```bash
+uv sync              # create the locked env (installs the dev group)
+uv run pytest        # tests + coverage gate (fails < 90%)
+```
+
+Add or change a dependency with `uv add <pkg>` / `uv add --group dev <pkg>` (never hand-edit
+`uv.lock`), then commit the updated `pyproject.toml` **and** `uv.lock` together.
+
 ## Status
 
 Early foundations. The first capability, `geo-primitives` (great-circle and rhumb-line
 geodesy on WGS-84), is implemented in `rhumb/geo/`.
-
-```bash
-python -m venv .venv && .venv/bin/pip install -e ".[dev]"
-.venv/bin/python -m pytest
-```
 
 ```python
 from rhumb.geo import Coordinate, great_circle_distance, rhumb_bearing
