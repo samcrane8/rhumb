@@ -119,6 +119,13 @@ operator actually wants.
 - Vertical profile / step-climb optimization and cost-index trade of time vs. fuel.
 - Gate-to-gate 4D trajectory output with per-leg fuel and time.
 - Pluggable objective (min-fuel, min-cost, min-time).
+- **Pluggable search strategy — plug and play.** The optimization algorithm sits behind a
+  single interface so it can be swapped without touching callers or the segment/objective
+  model: Dijkstra ships first (correct for non-negative costs, no extra deps); **A\*** (with an
+  admissible great-circle/best-case-fuel heuristic), bidirectional search, or a MILP/OR-solver
+  backend for vertical/step-climb can drop in later. The segment-evaluation kernel and the
+  search are kept separate precisely so this stays a swap, not a rewrite — and so a
+  vectorized/native core can replace the hot path behind the same interface.
 **Depends on:** `performance-model`, `wind-model`, `route-network`
 **Propose:** `/opsx:propose "route-optimizer: wind/fuel/cost-optimal 4D trajectory"`
 
