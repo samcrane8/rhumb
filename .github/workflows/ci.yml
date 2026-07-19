@@ -58,3 +58,21 @@ jobs:
         run: uv sync --locked --extra performance --python 3.13
       - name: Test (includes OpenAP-backed tests)
         run: uv run --no-sync pytest
+
+  # Exercise the optional wind extra (cfgrib/xarray). The eccodes C library is
+  # installed so the GRIB2 file-loading test runs rather than skipping.
+  test-wind:
+    needs: lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install eccodes C library
+        run: sudo apt-get update && sudo apt-get install -y libeccodes0
+      - name: Install uv (pinned)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.10.7"
+      - name: Sync locked environment with wind extra
+        run: uv sync --locked --extra wind --python 3.13
+      - name: Test (includes GRIB2 ingestion tests)
+        run: uv run --no-sync pytest

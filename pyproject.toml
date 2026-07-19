@@ -25,6 +25,10 @@ dependencies = []
 performance = [
     "openap>=2.6.0",
 ]
+wind = [
+    "cfgrib>=0.9",
+    "xarray>=2024.1",
+]
 
 # Development tooling (PEP 735 dependency group). Not shipped to consumers; installed
 # by `uv sync`. Upper bounds keep the resolve reproducible alongside the pinned lock.
@@ -56,6 +60,9 @@ omit = [
     # OpenAP-gated tests (tests/test_performance_openap.py). Keeping it out of
     # the floor lets the gate pass in the dependency-free core environment.
     "rhumb/performance/openap_backend.py",
+    # GRIB2 loader over the optional `wind` extra (cfgrib/xarray/eccodes):
+    # validated by wind-gated tests (tests/test_wind_grib.py), not unit coverage.
+    "rhumb/wind/grib.py",
 ]
 
 [tool.coverage.report]
