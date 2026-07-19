@@ -37,16 +37,16 @@ Rhumb's own [roadmap](./ROADMAP.md) dependency order.
 |---|---|---|---|
 | **Geodesy primitives** | (bundled in every commercial tool) | GeographicLib, pyproj, Turf.js, `geographiclib` | ✅ `geo-primitives` |
 | **Data model / 4D trajectory** | proprietary internal formats | `traffic` (analysis), ad-hoc | 🔜 `flightplan-model` |
-| **Aircraft performance** | **BADA** (EUROCONTROL, licensed), OEM decks (Boeing/Airbus), FlightKeys polars | **OpenAP** (TU Delft), openap-based tools | 🔜 `performance-model` (wraps OpenAP) |
+| **Aircraft performance** | **BADA** (EUROCONTROL, restricted-licence datasets; open `pyBADA` code), OEM decks (Boeing/Airbus), FlightKeys polars | **OpenAP** (TU Delft, LGPL-3.0), openap-based tools | 🔜 `performance-model` (wraps OpenAP) |
 | **Winds / atmosphere** | integrated met feeds (Jeppesen, Lido, Schneider) | GFS/ECMWF open data + cfgrib/xarray, MetPy | 🔜 `wind-model` |
 | **Weather hazards** | integrated SIGMET/turbulence/icing feeds | NOAA AWC (aviationweather.gov), MetPy | 🔜 `weather-hazards` |
-| **Navdata / airway graph** | **Jeppesen NavData**, **Lido** (the moat), Navigraph | OpenAIP, OurAirports, public AIPs (incomplete) | 🔜 `route-network` (pluggable) |
-| **Route/trajectory optimization** | Jeppesen, Lido Flight 4D, **FlightKeys 5D**, N-Flight | **OpenAP.top** (research), BlueSky (ATM sim) | 🔜 `route-optimizer` |
+| **Navdata / airway graph** | **Jeppesen NavData**, **Lido** (the moat), Navigraph | OpenAIP (CC BY-NC-SA — *non-commercial*), OurAirports (CC0), public AIPs (incomplete) | 🔜 `route-network` (pluggable) |
+| **Route/trajectory optimization** | Jeppesen, Lido Flight 4D, **FlightKeys 5D**, N-Flight | **OpenAP.top / `opentop`** (LGPL-3.0, research), BlueSky (GPL-3.0, ATM sim) | 🔜 `route-optimizer` |
 | **Fuel policy / dispatch release** | all commercial planners; ICAO FPL output | ~none production-grade | 🔜 `fuel-planning`, `dispatch-release` |
 | **Emissions / sustainability** | add-on modules; consultancy tools | OpenAP emissions, contrail research code | 🔜 `emissions-analytics` |
 | **UTM / drone / eVTOL routing** | early-stage vendors; no incumbent | scattered research; no anchor | 🔜 `utm-routing` |
 | **API / hosted service** | vendor SaaS (Jeppesen, Lido, FlightKeys) | ~none | 🔜 `api-service` |
-| **CLI / tooling** | vendor UIs | SimBrief (free-tier), Little Navmap (sim) | 🔜 `cli` |
+| **CLI / tooling** | vendor UIs | SimBrief (free-tier, not OSS), Little Navmap (GPL-3.0, sim) | 🔜 `cli` |
 
 Legend: ✅ shipped · 🔜 planned (roadmap phase). "~none" = the genuinely empty cells the pitch is
 built around.
@@ -66,13 +66,25 @@ Condensed from the [pitch](./airline-routing-oss-pitch.md); grouped by the three
 
 | Product | Owner | Note |
 |---|---|---|
-| **Jeppesen** (planning + **NavData**) | Boeing | Incumbent giant; *also the dominant navdata vendor* — data + tool in one hand |
+| **Jeppesen** (planning + **NavData**) | Jeppesen ForeFlight (Thoma Bravo)† | Incumbent giant; *also the dominant navdata vendor* — data + tool in one hand |
 | **Lido / Flight 4D** | Lufthansa Systems | Main large-carrier rival; *also a navdata provider* |
-| **FlightKeys 5D** | FlightKeys | Modern insurgent; single-pass gate-to-gate trajectory opt on real polars; ~100 customers / ~10,000 aircraft; taking share |
+| **FlightKeys 5D** | FlightKeys (Insight Partners-backed)‡ | Modern insurgent; single-pass gate-to-gate trajectory opt on real polars; ~380k flight plans/day per the vendor; taking share |
 | **N-Flight Planning** | NAVBLUE (Airbus) | Airbus-side equivalent |
 | **PPS** | AIR SUPPORT | Business aviation / smaller operators |
-| **ForeFlight** | Boeing | GA / bizav strength |
+| **ForeFlight** | Jeppesen ForeFlight (Thoma Bravo)† | GA / bizav strength |
 | **Universal** | Universal Weather | Bizav / trip support |
+
+> † **Ownership change (verify against the pitch):** Boeing sold Jeppesen, ForeFlight, AerData
+> and OzRunways to **Thoma Bravo** for ~$10.55B — announced 22 Apr 2025, closed 3 Nov 2025 —
+> now the standalone company **Jeppesen ForeFlight**. The [pitch](./airline-routing-oss-pitch.md)
+> still attributes both to "Boeing" (pre-sale framing); it should be updated. This does **not**
+> change the strategic point: the same owner holds both the dominant planning tool *and* the
+> dominant navdata.
+>
+> ‡ FlightKeys took a strategic growth investment from **Insight Partners** (2024). The pitch's
+> "~100 customers / ~10,000 aircraft" figure is unverified here; the vendor publicly cites
+> ~380,000 flight plans/day and named customers including American, Southwest, Air Canada,
+> JetBlue, Envoy, and SmartLynx.
 
 ### Layer 2 — Network & schedule planning *(Rhumb: out of scope for now)*
 
@@ -82,8 +94,9 @@ Condensed from the [pitch](./airline-routing-oss-pitch.md); grouped by the three
 
 - **Jeppesen** (ex-Carmen / GE Digital engines) and **Sabre** dominate; Lufthansa Systems, IBS.
 
-**Through-line:** Jeppesen/Boeing, Lufthansa Systems, Sabre, Amadeus, and NAVBLUE own the stack
-top to bottom — and, critically, **the same players own both the planning tools and the navdata**.
+**Through-line:** Jeppesen ForeFlight, Lufthansa Systems, Sabre, Amadeus, and NAVBLUE own the
+stack top to bottom — and, critically, **the same players own both the planning tools and the
+navdata**.
 
 ---
 
@@ -94,15 +107,18 @@ the raw material for Rhumb's "open the engine" play.
 
 ### Anchor projects (aviation-specific, serious)
 
-- **OpenAP** — TU Delft (Junzi Sun), LGPL-3.0. Open aircraft-performance model + Python toolkit
-  (thrust, drag, fuel, emissions, kinematics). The credible open **BADA** alternative. **Rhumb's
-  `performance-model` dependency.**
-- **OpenAP.top** — companion doing open wind/fuel/cost-optimal *single-trajectory* optimization.
-  The closest open thing to Layer-1 routing — but built for **sustainability/ATM research, not
-  certified dispatch**. Rhumb's `route-optimizer` is the productization of this idea into an
-  operator-usable engine.
-- **BlueSky** — TU Delft, open-source **air-traffic simulator**. Adjacent (simulation/ATM
-  research, not planning) but shares performance/geodesy concerns and community.
+- **OpenAP** — TU Delft (Junzi Sun, Jacco Hoekstra, Joost Ellerbroek), **LGPL-3.0** (repo
+  `TUDelft-CNS-ATM/openap`, mirror `junzis/openap`). Open aircraft-performance model + Python
+  toolkit (thrust, drag, fuel, emissions, kinematics). The credible open **BADA** alternative.
+  **Rhumb's `performance-model` dependency.**
+- **OpenAP.top** (now the **`opentop`** package, **LGPL-3.0**) — companion doing open
+  wind/fuel/cost-optimal *single-trajectory* optimization via nonlinear optimal control (direct
+  collocation), with contrail/weather-cost support. The closest open thing to Layer-1 routing —
+  but built for **sustainability/ATM research, not certified dispatch**. Rhumb's
+  `route-optimizer` is the productization of this idea into an operator-usable engine.
+- **BlueSky** — TU Delft (Hoekstra & Ellerbroek), **GPL-3.0**, open-source **air-traffic
+  simulator**. Adjacent (simulation/ATM research, not planning) but shares performance/geodesy
+  concerns and community.
 - **`traffic` library + OpenSky Network** — open trajectory **data/analysis** tooling
   (historical ADS-B). Adjacent to planning, useful for validation, not a planner.
 
@@ -114,9 +130,17 @@ the raw material for Rhumb's "open the engine" play.
 - **Weather / met:** open **GFS** (NOAA) and **ECMWF** open data; `cfgrib`/`xarray`/`pygrib`,
   **MetPy**; **aviationweather.gov** (NOAA AWC) for SIGMET/METAR/TAF. Feeds `wind-model` and
   `weather-hazards`.
-- **Navdata (open, incomplete):** **OpenAIP**, **OurAirports**, public **AIPs**, X-Plane navdata.
-  These are the *default open adapter* for `route-network` — **incomplete and not certifiable**
-  (the pitch's key caveat), which is exactly why the licensed-adapter seam exists.
+- **Navdata (open, incomplete):** **OurAirports** (**CC0 / public domain** — cleanest to embed),
+  **OpenAIP** (**CC BY-NC-SA** — *non-commercial by default*; commercial licence available on
+  request), public **AIPs**, X-Plane navdata. Candidate *default open adapters* for
+  `route-network` — **incomplete and not certifiable** (the pitch's key caveat), which is exactly
+  why the licensed-adapter seam exists.
+  > ⚠️ **Licence watch-point for the open-core plan:** OpenAIP's default CC BY-NC-SA
+  > *non-commercial* clause is incompatible with Rhumb's Apache-2.0, commercially-usable engine
+  > *if bundled*. The pluggable `route-network` boundary is what keeps this clean — ship
+  > CC0/public-domain sources (OurAirports, public AIPs) as the bundled default, and treat
+  > OpenAIP as an *opt-in* adapter the user supplies under their own licence. Settle this
+  > explicitly in `route-network`'s design.
 - **Optimization substrate:** networkx, **OR-Tools**, PuLP/CBC, SciPy — candidate solvers for
   `route-optimizer` (decision deferred to its design).
 
@@ -124,8 +148,8 @@ the raw material for Rhumb's "open the engine" play.
 
 - **SimBrief** — hugely popular *flight-sim* dispatch tool (free tier, not open-source); shapes
   user expectations for OFP output.
-- **Little Navmap** — open-source flight planner for **simulators** (GPL); great UX reference,
-  not real-ops navdata.
+- **Little Navmap** — open-source flight planner for **simulators** (GPL-3.0, `albar965/littlenavmap`);
+  great UX reference, not real-ops navdata.
 - **GitHub "flight-planning" topic** — otherwise glider planners, VFR/METAR tools, sim APIs, toy
   network demos; single-digit stars, none production-grade.
 
@@ -157,7 +181,7 @@ operations require.
 | **FlightKeys** | The insurgent proof that modern trajectory opt wins — but closed | Be the *open* version of that thesis; community + transparency as the differentiator |
 | **OpenAP / OpenAP.top** | *Upstream allies*, not competitors | Depend on OpenAP; productize OpenAP.top's research idea into an operator-usable engine |
 | **BADA** | Licensed performance model | Swap-in behind `performance-model`'s interface for those who license it |
-| **Jeppesen/Lido NavData** | The moat *and* the monetization seam | Pluggable `route-network`: open OpenAIP default, licensed adapters as the paid `navdata-integration` |
+| **Jeppesen/Lido NavData** | The moat *and* the monetization seam | Pluggable `route-network`: public-domain default (OurAirports/AIPs), licensed adapters as the paid `navdata-integration` |
 | **SimBrief / Little Navmap** | Sim-world UX references | Borrow OFP/UX expectations; serve *real* ops, not simulators |
 
 ### The open-core seam, drawn on the stack
@@ -169,7 +193,7 @@ operations require.
    │ flightplan-model                       │        │   (licensed Jeppesen/Lido    │
    │ performance-model  (OpenAP)            │◄──────►│    adapters, AIRAC pipeline) │
    │ wind-model  (open GFS/ECMWF)          │  same  │ certification / liability    │
-   │ route-network  (OpenAIP default) ─────┼──iface─┤ support / SLAs               │
+   │ route-network  (OurAirports/AIP dflt)─┼──iface─┤ support / SLAs               │
    │ route-optimizer                        │        │ hosted api-service           │
    │ fuel-planning / dispatch-release       │        └──────────────────────────────┘
    │ emissions-analytics / utm-routing      │
@@ -198,11 +222,36 @@ entire strategy in one line. Every "pluggable" decision in the [roadmap](./ROADM
 
 ---
 
-## Sources & references
+## Sources & verification
 
-- [`airline-routing-oss-pitch.md`](./airline-routing-oss-pitch.md) — market state, sourced product list, OSS landscape
+External facts below were verified against primary/authoritative sources on **2026-07-18**.
+Licences and ownership change over time — re-check before relying on them for a commercial or
+legal decision.
+
+**Internal docs**
+- [`airline-routing-oss-pitch.md`](./airline-routing-oss-pitch.md) — market state, product list, OSS landscape
 - [`ROADMAP.md`](./ROADMAP.md) — capability→stack-layer mapping
 - [`tech-stack-analysis.md`](./tech-stack-analysis.md) — the technology behind each capability
-- [OpenAP](https://github.com/junzis/openap) · [OpenAP.top paper](https://www.mdpi.com/2226-4310/9/7/383) · [BlueSky](https://github.com/TUDelft-CNS-ATM/bluesky) · [traffic + OpenSky](https://github.com/xoolive/traffic)
-- [OpenAIP](https://www.openaip.net/) · [OurAirports](https://ourairports.com/) · [NOAA Aviation Weather Center](https://aviationweather.gov/)
-- Commercial: [Jeppesen NavData](https://ww2.jeppesen.com/navigation-solutions/navdata/) · [Lido Flight 4D](https://www.lhsystems.com/solutions/operations-control-center/lido-flight-4d) · [FlightKeys](https://www.flightkeys.com/) · [N-Flight Planning](https://www.navblue.aero/product/n-flight-planning/)
+
+**Market sizing** *(confirmed: US$734.98M (2023) → US$1.29B (2031), 7.3% CAGR)*
+- [Flight Planning Software Market — The Insight Partners](https://www.theinsightpartners.com/reports/flight-planning-software-market)
+  · [press release](https://www.prnewswire.co.uk/news-releases/flight-planning-software-market-skyrockets-to-1-29-billion-by-2031-dominated-by-tech-giants---amadeus-it-group-sa-collins-aerospace-and-cae-inc--the-insight-partners-302319568.html)
+
+**Open-source projects & licences** *(all verified)*
+- OpenAP — LGPL-3.0: [github.com/TUDelft-CNS-ATM/openap](https://github.com/TUDelft-CNS-ATM/openap) · [mirror](https://github.com/junzis/openap) · [handbook](https://openap.dev/) · [paper (Aerospace 2020, 7(8):104)](https://research.tudelft.nl/en/publications/openap-an-open-source-aircraft-performance-model-for-air-transpor/)
+- OpenAP.top / `opentop` — LGPL-3.0: [github.com/junzis/openap-top](https://github.com/junzis/openap-top) · [paper (Aerospace 2022, 9(7):383)](https://www.mdpi.com/2226-4310/9/7/383)
+- BlueSky — GPL-3.0: [github.com/TUDelft-CNS-ATM/bluesky](https://github.com/TUDelft-CNS-ATM/bluesky)
+- `traffic` + OpenSky: [github.com/xoolive/traffic](https://github.com/xoolive/traffic)
+- OurAirports — CC0/public domain: [ourairports.com/data](https://ourairports.com/data/)
+- OpenAIP — CC BY-NC-SA (non-commercial default): [openaip.net/legal](https://www.openaip.net/legal)
+- Little Navmap — GPL-3.0: [github.com/albar965/littlenavmap](https://github.com/albar965/littlenavmap)
+- NOAA Aviation Weather Center: [aviationweather.gov](https://aviationweather.gov/)
+
+**Performance-model licensing (BADA)**
+- BADA datasets require a restricted EUROCONTROL licence; model specs + `pyBADA` code are open: [eurocontrol.int/model/bada](https://www.eurocontrol.int/model/bada) · [github.com/eurocontrol-bada](https://github.com/eurocontrol-bada)
+
+**Commercial products & ownership**
+- Boeing → Thoma Bravo sale of Jeppesen/ForeFlight (~$10.55B; announced 22 Apr 2025, closed 3 Nov 2025): [Aviation Week](https://aviationweek.com/air-transport/aircraft-propulsion/boeing-sells-jeppesen-foreflight-others-106b) · [AeroTime](https://www.aerotime.aero/articles/boeing-thoma-bravo-jeppesen-sale-closes) · [Jeppesen ForeFlight](https://www.jeppesenforeflight.com/)
+- [Jeppesen NavData](https://ww2.jeppesen.com/navigation-solutions/navdata/) · [Lido Flight 4D](https://www.lhsystems.com/solutions/operations-control-center/lido-flight-4d) · [N-Flight Planning (NAVBLUE)](https://www.navblue.aero/product/n-flight-planning/)
+- FlightKeys — [flightkeys.com](https://www.flightkeys.com/) · [Insight Partners investment (2024)](https://www.prnewswire.com/news-releases/flightkeys-announces-strategic-growth-investment-from-insight-partners-302253741.html)
+- [Sabre — Network Planning & Optimization](https://www.sabre.com/products/suites/network-planning-and-optimization/)

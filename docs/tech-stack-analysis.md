@@ -39,17 +39,18 @@ and catch a choice in one capability that undermines another.
 
 | Layer | Choice | Status | Strategic driver |
 |---|---|---|---|
-| **Language / runtime** | Python 3.11+ | ✅ decided (`pyproject.toml`) | Community magnet; OpenAP ecosystem |
-| **Packaging / build** | Hatchling + PyPI, single `rhumb` package | ✅ decided | Namespace lock; low-friction install |
+| **Language / runtime** | Python 3.11+ floor; dev pinned `3.13`; CI matrix = supported set | ✅ decided (`pyproject.toml`, `CLAUDE.md`) | Community magnet; OpenAP ecosystem |
+| **Packaging / build** | Hatchling build + PyPI, single `rhumb` package | ✅ decided | Namespace lock; low-friction install |
+| **Dependency mgmt** | uv (`uv.lock` committed, `uv sync --locked` in CI); extras for heavy/licensed deps | ✅ decided (`CLAUDE.md`) | Reproducibility; dependency-free core |
 | **Geo core** | Pure stdlib (`math`), spherical WGS-84 | ✅ shipped (`rhumb/geo`) | Zero-dependency foundation; accuracy |
 | **Aircraft performance** | OpenAP (LGPL-3.0), wrapped behind interface | 🔜 Phase 1 | Open BADA alternative; swappable to licensed |
 | **Winds / atmosphere** | GRIB2 ingestion + interpolation | 🔜 Phase 1 | Standard met format; biggest fuel lever |
-| **Navdata / route graph** | Pluggable adapter; OpenAIP default | 🔜 Phase 1 | *The* moat/monetization boundary |
+| **Navdata / route graph** | Pluggable adapter; public-domain default (OurAirports/AIPs) | 🔜 Phase 1 | *The* moat/monetization boundary |
 | **Optimization** | OR stack (graph search + MILP/solver) | 🔜 Phase 1 | Core deliverable; published algorithms |
 | **Output formats** | ICAO FPL + OFP; internal JSON schema | 🔜 Phase 2 | Interop with real ops; shareable artifacts |
 | **API surface** | REST (+ optional gRPC) | 🔜 Phase 4 | Primary commercial surface |
 | **CLI** | Python-native CLI | 🔜 Phase 4 | Adoption & scripting |
-| **Testing / CI** | pytest; reference-value validation | ✅ in use | Credibility-by-accuracy |
+| **Testing / CI** | pytest + 90% coverage gate (`--cov-fail-under=90`); spec-scenario tests; reference-value validation | ✅ enforced (`CLAUDE.md`, CI) | Credibility-by-accuracy |
 | **License model** | Apache-2.0 core; licensed adapters separate | ✅ decided | Open-core seam |
 
 Legend: ✅ decided/shipped · 🔜 planned, mapped to a roadmap phase.
@@ -166,14 +167,17 @@ constraint-#4 concern — validate against known winds-aloft. *Risk:* GRIB C-lib
 friction (eccodes) is exactly the community-magnet-eroding kind of pain — prefer the
 easiest-to-install viable parser and document it.
 
-**`route-network`** — *pluggable navdata adapter, OpenAIP default.* **The single most
-strategically-loaded component.** The airway/waypoint graph behind a pluggable source; OpenAIP /
-public AIPs as the open default; licensed adapters (Phase 4) behind the same interface;
-AIRAC-cycle awareness. *Fit:* this is constraint #2 made concrete — get the adapter interface
-right and the whole open-core monetization seam works; get it wrong and licensed navdata can't
-slot in cleanly. *Risk (flagged in the pitch itself):* open navdata is *incomplete and not
-certifiable* — the interface must express **data provenance, AIRAC validity, and coverage gaps**
-as first-class, so downstream capabilities (and users) know what they're standing on.
+**`route-network`** — *pluggable navdata adapter, public-domain default.* **The single most
+strategically-loaded component.** The airway/waypoint graph behind a pluggable source; licensed
+adapters (Phase 4) behind the same interface; AIRAC-cycle awareness. *Fit:* this is constraint #2
+made concrete — get the adapter interface right and the whole open-core monetization seam works;
+get it wrong and licensed navdata can't slot in cleanly. *Risks:* (1) open navdata is *incomplete
+and not certifiable* (flagged in the pitch) — the interface must express **data provenance, AIRAC
+validity, and coverage gaps** as first-class. (2) **Licence hygiene:** the obvious open source,
+**OpenAIP, is CC BY-NC-SA (non-commercial)** — incompatible with Rhumb's Apache-2.0 commercial
+use if bundled. Ship a **CC0/public-domain default** (OurAirports, public AIPs); make OpenAIP an
+*opt-in, user-supplied* adapter, not a bundled one. See
+[`ecosystem-stack.md`](./ecosystem-stack.md) for the licence detail.
 
 **`route-optimizer`** — *OR stack: graph search + MILP/continuous optimization.* The core
 deliverable. Lateral optimization over the network + vertical/step-climb + cost-index; pluggable
@@ -270,9 +274,22 @@ most deserve early, explicit attention because they're hard to reverse:
 
 ## Sources & references
 
+External facts verified against primary sources on **2026-07-18**; see
+[`ecosystem-stack.md`](./ecosystem-stack.md#sources--verification) for the full citation list and
+verification notes.
+
+**Internal**
 - [`airline-routing-oss-pitch.md`](./airline-routing-oss-pitch.md) — strategy & positioning
 - [`ROADMAP.md`](./ROADMAP.md) — capability sequencing
+- [`ecosystem-stack.md`](./ecosystem-stack.md) — product/OSS landscape & where Rhumb fits
 - [`openspec/changes/geo-primitives/design.md`](../openspec/changes/geo-primitives/design.md) —
   ratified language/units/model decisions
 - [`pyproject.toml`](../pyproject.toml) — build backend, license, Python floor, dependency policy
-- [OpenAP (TU Delft)](https://github.com/junzis/openap) — Phase-1 performance-model dependency
+- [`CLAUDE.md`](../CLAUDE.md) — testing/coverage gate and locked-dependency (uv) policy
+
+**External (verified)**
+- OpenAP — **LGPL-3.0**: [github.com/TUDelft-CNS-ATM/openap](https://github.com/TUDelft-CNS-ATM/openap)
+  (the copyleft boundary the `performance-model` wrapper must respect)
+- OpenAIP — **CC BY-NC-SA** (non-commercial): [openaip.net/legal](https://www.openaip.net/legal) ·
+  OurAirports — **CC0**: [ourairports.com/data](https://ourairports.com/data/)
+- BADA datasets — restricted EUROCONTROL licence; `pyBADA` open: [eurocontrol.int/model/bada](https://www.eurocontrol.int/model/bada)
