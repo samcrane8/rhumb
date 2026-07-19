@@ -41,3 +41,20 @@ jobs:
       # so this step is the enforced test + coverage gate.
       - name: Test with coverage gate
         run: uv run --no-sync pytest
+
+  # Exercise the optional OpenAP backend (the `performance` extra). Runs on one
+  # Python version since the heavy deps (numpy/scipy/pandas) only need to be
+  # validated once; the OpenAP-gated tests run here instead of being skipped.
+  test-performance:
+    needs: lock
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv (pinned)
+        uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.10.7"
+      - name: Sync locked environment with performance extra
+        run: uv sync --locked --extra performance --python 3.13
+      - name: Test (includes OpenAP-backed tests)
+        run: uv run --no-sync pytest

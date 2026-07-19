@@ -106,9 +106,11 @@ advisory.
 
 - **Tooling:** [uv](https://docs.astral.sh/uv/). Use `uv sync` / `uv run`, not ad-hoc
   `pip install` into a hand-made venv.
-- **Python range:** declared in `pyproject.toml` via `requires-python` (currently
-  `>=3.11,<3.15`). The CI matrix tests **every** version in that range, so the declared range
-  is always a tested range. Widening the range means adding the version to CI in the same change.
+- **Python range:** `pyproject.toml` `requires-python` is an open floor (currently `>=3.11`,
+  no upper cap) so downstream consumers can adopt new Python releases without waiting on a
+  Rhumb bump. The **actually supported** versions are the ones in the CI matrix
+  (`.github/workflows/ci.yml`); adopting a new Python means adding it to the matrix and
+  re-locking in the same change.
 - **Dev interpreter:** pinned in `.python-version` (currently `3.13`) so every contributor and
   CI resolve against the same base. It must be a version inside `requires-python`.
 - **Exact versions:** pinned in `uv.lock` (committed). This is the source of truth for what

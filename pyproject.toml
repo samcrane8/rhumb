@@ -7,9 +7,11 @@ name = "rhumb"
 version = "0.0.1"
 description = "Open-core flight-routing and operational flight-planning engine"
 readme = "README.md"
-# Supported Python range. Bounded (not an open-ended floor) so the tested
-# versions are explicit; the CI matrix below covers every version in this range.
-requires-python = ">=3.11,<3.15"
+# Open lower-bound floor (no upper cap) so downstream consumers can adopt new
+# Python releases without waiting on a Rhumb bump. The versions we actually
+# support are the ones exercised by the CI matrix in .github/workflows/ci.yml;
+# widen that matrix (and re-lock) when adopting a new Python.
+requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
 authors = [{ name = "Rhumb contributors" }]
 keywords = ["aviation", "flight-planning", "routing", "geodesy", "great-circle", "rhumb-line"]
@@ -17,8 +19,12 @@ keywords = ["aviation", "flight-planning", "routing", "geodesy", "great-circle",
 # geo-primitives has no runtime dependencies beyond the standard library.
 dependencies = []
 
-# Runtime extras (installed on demand by consumers), e.g. `pip install rhumb[performance]`.
-# The `performance` extra (OpenAP) is added when the performance-model capability lands.
+# Runtime extras: optional/heavy dependencies installed on demand by consumers,
+# e.g. `pip install rhumb[performance]`. The core stays dependency-free.
+[project.optional-dependencies]
+performance = [
+    "openap>=2.6.0",
+]
 
 # Development tooling (PEP 735 dependency group). Not shipped to consumers; installed
 # by `uv sync`. Upper bounds keep the resolve reproducible alongside the pinned lock.
@@ -44,6 +50,13 @@ addopts = "--cov=rhumb --cov-report=term-missing --cov-fail-under=90"
 [tool.coverage.run]
 branch = true
 source = ["rhumb"]
+omit = [
+    # Integration adapter over the optional OpenAP dependency: cannot be unit-
+    # covered without the extra installed, and is validated instead by the
+    # OpenAP-gated tests (tests/test_performance_openap.py). Keeping it out of
+    # the floor lets the gate pass in the dependency-free core environment.
+    "rhumb/performance/openap_backend.py",
+]
 
 [tool.coverage.report]
 # Cosmetic/never-run lines don't count against the coverage floor.
