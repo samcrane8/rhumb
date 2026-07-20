@@ -1,0 +1,37 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Test: all (coverage gate)",
+      "type": "shell",
+      "command": "uv run pytest",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Test: all + extras (OpenAP + GRIB)",
+      "type": "shell",
+      "command": "uv run --extra performance --extra wind pytest",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "Sync: dev + all extras",
+      "type": "shell",
+      "command": "uv sync --extra performance --extra wind",
+      "problemMatcher": []
+    },
+    {
+      "label": "Scenario: optimize route",
+      "type": "shell",
+      "command": "uv run python examples/optimize_route.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "Scenario: optimize + fuel plan",
+      "type": "shell",
+      "command": "uv run python examples/optimize_and_fuel_plan.py",
+      "problemMatcher": []
+    }
+  ]
+}
